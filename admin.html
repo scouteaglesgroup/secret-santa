@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>لوحة تحكم Secret Santa</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--g:#123B2A;--bg:#0D211A;--r:#9E2335;--r2:#C73545;--gold:#D8B15A;--cream:#FFF8EA;--card:#19372B}
+*{box-sizing:border-box;margin:0}body{font-family:Cairo,sans-serif;background:var(--bg);color:var(--cream);min-height:100vh}
+#app{max-width:1100px;margin:auto;padding:16px}h2{margin:14px 0 8px}h3{margin:10px 0;color:var(--gold)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}nav button{padding:9px 14px;border:0;border-radius:10px;background:var(--card);color:var(--cream);font:700 14px Cairo;cursor:pointer}nav .on{background:var(--cream);color:var(--r)}
+.btn{border:0;border-radius:10px;padding:9px 14px;font:700 14px Cairo;cursor:pointer;background:linear-gradient(var(--r2),var(--r));color:#fff;margin:2px}.btn.alt{background:var(--cream);color:var(--r)}.btn.g{background:#1F6848}
+input,select{border:2px solid transparent;border-radius:10px;padding:9px;font:15px Cairo;background:var(--cream);color:#222;margin:3px}input:focus,select:focus{outline:0;border-color:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.k{background:var(--card);border:1px solid #ffffff22;border-radius:14px;padding:14px;text-align:center}.k b{display:block;font-size:28px;color:var(--gold)}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:10px 0}.w{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:12px}th,td{padding:9px 10px;text-align:right;border-bottom:1px solid #ffffff18;white-space:nowrap}th{color:var(--gold)}
+.bar{height:12px;background:#ffffff22;border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--gold)}
+#toast{position:fixed;bottom:20px;left:0;right:0;margin:auto;max-width:420px;background:var(--r);padding:12px;border-radius:12px;text-align:center;display:none;z-index:9}
+#modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:8}#modal div{background:var(--cream);color:#222;padding:22px;border-radius:16px;max-width:360px;text-align:center}#modal code{font-size:24px;font-weight:900;color:var(--r);direction:ltr;display:block;margin:10px;user-select:all}
+@media print{nav,.noprint,#toast{display:none}body{background:#fff;color:#000}table{background:#fff;color:#000}}
+</style></head><body><div id="app"></div><div id="toast"></div><div id="modal"></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbw_4R36oLq_2_nx9l17e8HhAdtj9ai_6IQ2Rw7Nm0Yf6vN2-ksSQ_hngR0_Gt2bhPvt/exec';
+let tok=sessionStorage.getItem('at')||'',tab='ov',P=[],A=[],F={q:'',s:'all',aq:''};
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d?new Date(d).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}):'-';
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)}
+async function call(a,d){let j;try{j=await(await fetch(API,{method:'POST',body:JSON.stringify({action:a,token:tok,data:d||{}})})).json()}catch(e){throw new Error('تعذّر الاتصال')}
+ if(!j.ok){if(/الجلسة|غير مصرح/.test(j.error)){tok='';sessionStorage.removeItem('at');draw()}throw new Error(j.error)}return j.data}
+const tbl=(h,r)=>`<div class="w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}" style="text-align:center">لا توجد بيانات</td></tr>`}</table></div>`;
+const nm=id=>esc((P.find(p=>p.id===id)||{}).name||'؟');
+const TABS={ov:'نظرة عامة',pt:'المشاركون',ds:'التوزيع',ex:'قواعد المنع',st:'الإعدادات'};
+async function draw(){
+ if(!tok){app.innerHTML=`<h2 style="text-align:center;margin-top:60px">🎅 لوحة تحكم Secret Santa</h2><form id="lf" class="card" style="max-width:340px;margin:auto"><input name="p" type="password" placeholder="كلمة مرور الأدمن" required style="width:100%"><button class="btn" style="width:100%">دخول</button></form>`;return}
+ const nav=`<div class="row"><h2>🎅 لوحة التحكم</h2></div><nav>${Object.entries(TABS).map(([k,v])=>`<button class="${tab===k?'on':''}" data-t="${k}">${v}</button>`).join('')}<button data-out="1">خروج</button></nav>`;
+ try{P=await call('listParticipants');let h='';
+ if(tab==='ov'){const s=await call('adminStats'),q=await call('listResetRequests');
+  const K=[['إجمالي المشاركين',s.total],['النشطون',s.active],['تم توزيعهم',s.assigned],['بدون توزيع',s.unassigned],['قواعد المنع',s.exclusions],['الرسائل',s.messages],['غير المقروءة',s.unreadMessages],['نسبة اكتمال التوزيع',s.completionPct+'%']];
+  h=`<div class="kpis">${K.map(k=>`<div class="k"><b>${k[1]}</b>${k[0]}</div>`).join('')}</div><div class="bar"><i style="width:${s.completionPct}%"></i></div><h3>طلبات استرجاع كلمة المرور</h3>`+tbl(['الاسم','الموبايل','وقت الطلب',''],q.map(r=>[esc(r.name),`<span dir="ltr">${esc(r.phone)}</span>`,fmt(r.requested),`<button class="btn" data-rs="${r.id}">توليد كلمة مؤقتة</button>`]))}
+ else if(tab==='pt'){const L=P.filter(p=>(!F.q||(p.name+p.phone).includes(F.q))&&(F.s==='all'||(F.s==='active'&&p.active)||(F.s==='inactive'&&!p.active)||(F.s==='assigned'&&p.status==='Assigned')||(F.s==='unassigned'&&p.status!=='Assigned')));
+  h=`<input id="q" placeholder="بحث بالاسم أو الموبايل" value="${esc(F.q)}"><select id="fs">${[['all','الكل'],['active','نشط'],['inactive','موقوف'],['assigned','تم توزيعه'],['unassigned','بدون توزيع']].map(o=>`<option value="${o[0]}" ${F.s===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`+tbl(['المعرّف','الاسم','الموبايل','التسجيل','نشط','التوزيع','رأى المستلم',''],L.map(p=>[p.id,esc(p.name),`<span dir="ltr">${esc(p.phone)}</span>`,fmt(p.registered),p.active?'✅':'⛔',p.status==='Assigned'?'تم':'لا',p.viewed?'نعم':'لا',`<button class="btn alt" data-tg="${p.id}" data-v="${p.active?0:1}">${p.active?'إيقاف':'تفعيل'}</button><button class="btn" data-rs="${p.id}">كلمة مؤقتة</button>`]))}
+ else if(tab==='ds'){A=await call('listAssignments');const H=await call('listHistory');const L=A.filter(a=>a.status==='Assigned'&&(!F.aq||(a.giver+a.recipient).includes(F.aq)));
+  h=`<div class="card"><button class="btn" data-d="full">إعادة توزيع جميع المشاركين</button><button class="btn g" data-d="new_only_strict">توزيع المشاركين الجدد فقط</button></div><h3>جدول التوزيع الكامل (للأدمن فقط)</h3><input id="aq" placeholder="بحث" value="${esc(F.aq)}"><button class="btn alt noprint" id="csv">تصدير CSV</button><button class="btn alt noprint" onclick="print()">طباعة</button>`+tbl(['المُهدي','المُهدى إليه','الحالة','الدفعة'],L.map(a=>[esc(a.giver),esc(a.recipient),'تم',esc(a.batch)]))+`<h3>سجل التوزيع</h3>`+tbl(['الدفعة','النوع','التاريخ','العدد','بواسطة','الحالة'],H.map(x=>[esc(x.batch),x.type==='full'?'كامل':'جدد فقط',fmt(x.date),x.count,esc(x.by),esc(x.status)]))}
+ else if(tab==='ex'){const E=await call('listExclusions'),o=P.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  h=`<form id="xf" class="card"><select name="a" required>${o}</select> لا يُهدي إلى <select name="b" required>${o}</select><select name="t"><option value="one_way">اتجاه واحد</option><option value="bidirectional">الاتجاهين</option></select><button class="btn">إضافة قاعدة</button></form>`+tbl(['أ','ب','النوع',''],E.map(x=>[nm(x.a),nm(x.b),x.type==='bidirectional'?'الاتجاهين':'اتجاه واحد',`<button class="btn" data-xd="${x.id}">حذف</button>`]))}
+ else if(tab==='st'){const s=await call('getSettings'),tg=(k,l)=>`<p>${l}: <button class="btn ${s[k]==='true'||s[k]==='open'?'g':'alt'}" data-sv="${k}" data-val="${k==='Registration_Status'?(s[k]==='open'?'closed':'open'):(s[k]==='true'?'false':'true')}">${s[k]==='true'||s[k]==='open'?'مفعّل':'متوقف'}</button></p>`;
+  h=`<div class="card">${tg('Registration_Status','التسجيل مفتوح')}${tg('Reveal_Enabled','كشف المستلم متاح')}${tg('Message_Enabled','الرسائل متاحة')}<p>اسم اللعبة: <input id="gn" value="${esc(s.Game_Name)}"><button class="btn" id="gs">حفظ</button></p></div><form id="pw" class="card"><h3>تغيير كلمة مرور الأدمن</h3><input name="n" type="password" placeholder="كلمة المرور الجديدة" required><button class="btn">تغيير</button></form>`}
+ app.innerHTML=nav+h}catch(e){toast(e.message)}}
+const run=async f=>{try{await f();draw()}catch(e){toast(e.message)}};
+function modal(h){const m=$('#modal');m.innerHTML=`<div>${h}<button class="btn" onclick="$('#modal').style.display='none'">إغلاق</button></div>`;m.style.display='grid'}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-out],[data-rs],[data-tg],[data-d],[data-xd],[data-sv],#csv,#gs');if(!t)return;const d=t.dataset;
+ if(d.t){tab=d.t;draw()}
+ else if(d.out){call('logout').catch(()=>{});tok='';sessionStorage.removeItem('at');draw()}
+ else if(d.rs){if(!confirm('توليد كلمة مرور مؤقتة؟ كلمة المرور الحالية ستتوقف عن العمل.'))return;run(async()=>{const r=await call('resetPassword',{id:d.rs});modal(`<h3 style="color:#9E2335">${esc(r.name)}</h3><p dir="ltr">${esc(r.phone)}</p>كلمة المرور المؤقتة (تظهر مرة واحدة):<code>${esc(r.tempPassword)}</code>`)})}
+ else if(d.tg)run(async()=>{try{await call('setActive',{id:d.tg,active:d.v==='1'})}catch(er){if(/توزيع حالي/.test(er.message)&&confirm(er.message+'\nإيقاف المشارك رغم ذلك؟ (يجب إعادة التوزيع بعدها)'))await call('setActive',{id:d.tg,active:false,confirm:true});else throw er}})
+ else if(d.d){const full=d.d==='full';if(!confirm(full?'تحذير: سيتم تغيير جميع التوزيعات الحالية. هل أنت متأكد من المتابعة؟':'سيتم توزيع المشاركين الجدد فقط دون تغيير التوزيعات الحالية. متابعة؟'))return;run(async()=>{const r=await call('distribute',{mode:d.d});toast('تم التوزيع: '+r.assigned+' مشارك')})}
+ else if(d.xd){if(confirm('حذف القاعدة؟'))run(()=>call('deleteExclusion',{id:d.xd}))}
+ else if(d.sv)run(()=>call('saveSetting',{key:d.sv,value:d.val}))
+ else if(t.id==='gs')run(()=>call('saveSetting',{key:'Game_Name',value:$('#gn').value}))
+ else if(t.id==='csv'){const L=A.filter(a=>a.status==='Assigned'),csv='\uFEFF'+['المهدي,المهدى إليه,الدفعة'].concat(L.map(a=>[a.giver,a.recipient,a.batch].map(v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"').join(','))).join('\n'),l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='assignments.csv';l.click()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){F.q=e.target.value;clearTimeout(draw.t);draw.t=setTimeout(()=>{draw().then(()=>{const i=$('#q');i&&(i.focus(),i.setSelectionRange(99,99))})},400)}
+ if(e.target.id==='aq'){F.aq=e.target.value;clearTimeout(draw.t);draw.t=setTimeout(()=>{draw().then(()=>{const i=$('#aq');i&&(i.focus(),i.setSelectionRange(99,99))})},400)}});
+document.addEventListener('change',e=>{if(e.target.id==='fs'){F.s=e.target.value;draw()}});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+ if(e.target.id==='lf')try{tok=(await call('adminLogin',{password:f.p})).token;sessionStorage.setItem('at',tok);draw()}catch(er){toast(er.message)}
+ else if(e.target.id==='xf')run(()=>call('addExclusion',{a:f.a,b:f.b,type:f.t}))
+ else if(e.target.id==='pw')run(async()=>{await call('adminChangePassword',{newPassword:f.n});toast('تم تغيير كلمة المرور ✅')})});
+draw();
+</script></body></html>
