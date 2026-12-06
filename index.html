@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123B2A">
+<title>SECRET SANTA 🎅</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Santa">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Lobster&display=swap" rel="stylesheet">
+<style>
+:root{--g:#123B2A;--g2:#1F6848;--bg:#0D211A;--r:#9E2335;--r2:#C73545;--gold:#D8B15A;--cream:#FFF8EA;--card:#19372B}
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,sans-serif;background:radial-gradient(circle at top,var(--g),var(--bg));color:var(--cream);min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:430px;margin:auto;padding:20px 16px 40px;min-height:100vh}
+.brand{font-family:Lobster,cursive;color:var(--gold);text-align:center;line-height:1;text-shadow:0 2px 0 var(--r)}
+h2{font-size:22px;margin:8px 0}p.sub{opacity:.8;font-size:14px;margin-bottom:14px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:700 17px Cairo;cursor:pointer;margin:10px 0;background:linear-gradient(var(--r2),var(--r));color:var(--cream)}
+.btn.alt{background:var(--cream);color:var(--r)}.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:14px;margin:0}
+input,textarea{width:100%;border:2px solid transparent;border-radius:12px;padding:13px;font:16px Cairo;background:var(--cream);color:#222;margin:6px 0 12px;direction:rtl}
+input:focus,textarea:focus{outline:0;border-color:var(--gold)}label{font-weight:700;font-size:14px}
+.card{background:var(--card);border:1px solid #ffffff22;border-radius:18px;padding:16px;margin:10px 0}
+.cream{background:var(--cream);color:#2a2a2a;text-align:center;border:2px solid var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--cream);color:var(--r);border:0;border-radius:16px;padding:16px 6px;font:700 15px Cairo;cursor:pointer;position:relative}
+.tile span{display:block;font-size:30px}
+.badge{position:absolute;top:6px;left:8px;background:var(--r2);color:#fff;border-radius:99px;min-width:22px;padding:1px 6px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.wish{background:var(--cream);color:#222;border-radius:14px;padding:12px 14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.wish button,.back{background:none;border:0;font-size:20px;cursor:pointer;color:inherit}.back{color:var(--cream)}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1;padding:10px;border:0;border-radius:12px;font:700 14px Cairo;background:var(--card);color:var(--cream);cursor:pointer}
+.tabs .on{background:var(--cream);color:var(--r)}
+.chip{display:inline-block;background:#ffffff18;border:1px solid var(--gold);border-radius:99px;padding:6px 12px;margin:4px 2px;font-size:13px;cursor:pointer}
+.msg small{opacity:.7;display:block;margin-top:4px}.unread{border-color:var(--gold)}
+.big{font-size:30px;font-weight:900;color:var(--r);margin:10px 0}
+.pulse{font-size:70px;animation:p 0.8s infinite alternate}@keyframes p{to{transform:scale(1.25) rotate(8deg)}}
+#toast{position:fixed;bottom:24px;inset-inline:16px;max-width:400px;margin:auto;background:var(--r);color:#fff;padding:12px;border-radius:12px;text-align:center;display:none;z-index:9}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.snow i{position:absolute;top:-20px;color:#fff;opacity:.7;animation:f linear infinite}@keyframes f{to{transform:translateY(105vh)}}
+@media (prefers-reduced-motion:reduce){.snow,.pulse{animation:none;display:none}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<div id="app"></div><div id="inst" style="display:none;position:fixed;bottom:0;inset-inline:0;background:var(--cream);color:#222;padding:12px 16px;z-index:8;text-align:center;border-top:3px solid var(--gold)"></div><div id="toast"></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbw_4R36oLq_2_nx9l17e8HhAdtj9ai_6IQ2Rw7Nm0Yf6vN2-ksSQ_hngR0_Gt2bhPvt/exec';
+let tok=sessionStorage.getItem('t')||'',V=tok?'home':'landing',D={},mode='login',tab='inbox';
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>new Date(d).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
+$('#snow').innerHTML=Array.from({length:24},()=>`<i style="left:${Math.random()*100}%;font-size:${8+Math.random()*12}px;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*10}s">❄</i>`).join('');
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)}
+async function call(a,d){
+  if(API.startsWith('PASTE'))throw new Error('لم يتم ضبط رابط الخادم (API) بعد');
+  let j;try{j=await(await fetch(API,{method:'POST',body:JSON.stringify({action:a,token:tok,data:d||{}})})).json()}catch(e){throw new Error('تعذّر الاتصال. تأكد من الإنترنت')}
+  if(!j.ok){if(/الجلسة/.test(j.error)){setTok('');V='login'}throw new Error(j.error)}return j.data}
+function setTok(t){tok=t;t?sessionStorage.setItem('t',t):sessionStorage.removeItem('t')}
+async function go(v){V=v;await draw()}
+const head=(t,back='home')=>`<div class="row"><button class="back" data-go="${back}" aria-label="رجوع">→</button><h2>${t}</h2><span></span></div>`;
+async function draw(){
+  try{
+    if(V==='landing')app.innerHTML=`<div style="padding-top:40px"><div class="brand" style="font-size:64px">Secret<br>Santa</div><div style="font-size:90px;text-align:center">🎅</div><h2 style="text-align:center">الفرحة أحلى لما تكون سر! 🎁</h2><p class="sub" style="text-align:center">كل هدية وراها حكاية، وكل مفاجأة وراها شخص بيحب يفرحك</p><button class="btn" data-m="login">تسجيل الدخول</button><button class="btn alt" data-m="register">إنشاء حساب</button></div>`;
+    else if(V==='login'){const r=mode==='register';app.innerHTML=`<div class="brand" style="font-size:40px;margin:20px 0">Secret Santa</div><h2>${r?'إنشاء حساب 🎄':'تسجيل الدخول'}</h2><form id="f">${r?'<label>الاسم بالكامل</label><input name="name" required maxlength="60" autocomplete="name">':''}<label>رقم الموبايل</label><input name="phone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" required dir="ltr" autocomplete="tel"><label>كلمة المرور</label><input name="password" type="password" required autocomplete="${r?'new-password':'current-password'}">${r?'<p class="sub">8 أحرف على الأقل، فيها حروف وأرقام</p>':''}<button class="btn">${r?'إنشاء الحساب':'دخول'}</button></form><button class="btn alt" data-m="${r?'login':'register'}">${r?'عندي حساب':'إنشاء حساب جديد'}</button>`}
+    else if(V==='home'){const m=D.me=await call('me');app.innerHTML=`<div class="row"><div><h2>أهلاً ${esc(m.name)} 👋</h2><p class="sub">استعد لمفاجآت الكريسماس! 🎄</p></div><button class="back" id="out" aria-label="خروج">⏻</button></div><div class="card cream"><div style="font-size:48px">💌</div><h2>الشخص الذي ستهديه</h2><p>${m.assigned?'التوزيع جاهز!':'لسه التوزيع ما بدأش'}</p><button class="btn" data-go="reveal" ${m.assigned&&m.revealEnabled?'':'disabled style="opacity:.5"'}>اكتشف الشخص الذي ستقدم له الهدية 🎁</button></div><div class="grid"><button class="tile" data-go="msgs"><span>💌</span>الرسائل السرية${m.unread?`<b class="badge">${m.unread}</b>`:''}</button><button class="tile" data-go="wish"><span>🎁</span>قائمة أمنياتي</button><button class="tile" data-go="rwish"><span>📝</span>أمنيات الشخص الذي ستهديه</button><button class="tile" data-go="acct"><span>⚙️</span>حسابي</button></div>`}
+    else if(V==='reveal'){app.innerHTML=head('')+`<div class="card cream" style="margin-top:40px"><div class="pulse">🎁</div><p>جاري فتح الهدية...</p></div>`;const r=await call('reveal');await new Promise(r=>setTimeout(r,1800));app.innerHTML=head('')+`<div class="card cream" style="margin-top:30px"><h2>مبروك! 🎄</h2><p>أنت الـ Secret Santa الخاص بـ:</p><div class="big">${esc(r.recipientName)}</div><p>استعد لإسعاده بهدية مميزة! 🎁</p></div><button class="btn" data-go="send">إرسال رسالة سرية 💌</button><button class="btn alt" data-go="rwish">شوف أمنياته 🎁</button>`}
+    else if(V==='wish'){const w=D.w=await call('getWishlist');app.innerHTML=head('قائمة أمنياتي 🎁')+`<form id="wf" class="row"><input name="n" placeholder="اكتب اسم الحاجة..." maxlength="60" required style="margin:0"><button class="btn sm">إضافة أمنية +</button></form>`+(w.length?w.map(x=>`<div class="wish"><span>🎁 ${esc(x.name)}</span><span><button data-ed="${x.id}" aria-label="تعديل">✏️</button><button data-del="${x.id}" aria-label="حذف">🗑️</button></span></div>`).join(''):'<div class="card" style="text-align:center;margin-top:20px"><div style="font-size:50px">🎄</div>لسه ما أضفتش أمنياتك! 🎄</div>')}
+    else if(V==='rwish'){const w=await call('recipientWishlist');app.innerHTML=head('أمنيات الشخص الذي ستهديه 🎁')+(w.length?w.map(x=>`<div class="wish">🎁 ${esc(x.name)}</div>`).join(''):'<div class="card" style="text-align:center">لم يضف أمنيات بعد 🎄</div>')}
+    else if(V==='msgs'){const i=await call('inbox'),s=await call('sentMessages');
+      const L=tab==='inbox'?i.messages.map(m=>`<div class="card msg ${m.read?'':'unread'}" data-read="${m.id}"><b>${m.from}</b><p>${esc(m.content)}</p><small>${fmt(m.date)}${m.read?'':' • جديدة'}</small></div>`):s.map(m=>`<div class="card msg"><p>${esc(m.content)}</p><small>${fmt(m.date)} • ${m.read?'تمت القراءة':'أُرسلت'}</small></div>`);
+      app.innerHTML=head('الرسائل السرية 💌')+`<div class="tabs"><button class="${tab==='inbox'?'on':''}" data-tab="inbox">صندوق الرسائل (${i.unread}/${i.total})</button><button class="${tab==='sent'?'on':''}" data-tab="sent">المرسلة</button></div>`+(L.join('')||'<div class="card" style="text-align:center">لا توجد رسائل</div>')+'<button class="btn" data-go="send">إرسال رسالة سرية 💌</button>'}
+    else if(V==='send'){const T=['استعد لمفاجأة جميلة! 🎁','أتمنى لك كريسماس مليان فرحة! 🎄','فيه حد مجهول بيجهزلك هدية! ❤️','خمن مين الـ Secret Santa بتاعك؟ 🎅'];app.innerHTML=head('إرسال رسالة سرية 💌','msgs')+`<div>${T.map(t=>`<span class="chip" data-tpl="${t}">${t}</span>`).join('')}</div><form id="mf"><textarea name="c" rows="4" maxlength="500" placeholder="اكتب رسالتك..." required></textarea><button class="btn">إرسال 💌</button></form>`}
+    else if(V==='acct'){app.innerHTML=head('حسابي ⚙️')+`<form id="pf" class="card"><label>كلمة المرور الحالية</label><input name="o" type="password" required autocomplete="current-password"><label>كلمة المرور الجديدة</label><input name="n" type="password" required autocomplete="new-password"><button class="btn">تغيير كلمة المرور</button></form><button class="btn alt" id="out">تسجيل الخروج</button>`}
+  }catch(e){toast(e.message);if(V!=='landing'&&V!=='login'&&!tok){V='login'}else if(V!=='home'&&V!=='login'&&V!=='landing')V='home';if(!app.innerHTML||V==='home'||V==='login')await draw()}
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-go],[data-m],[data-tab],[data-tpl],[data-ed],[data-del],[data-read],#out');if(!t)return;const d=t.dataset;
+  try{
+    if(d.m){mode=d.m;go('login')}
+    else if(d.go)go(d.go)
+    else if(d.tab){tab=d.tab;draw()}
+    else if(d.tpl){document.querySelector('[name=c]').value=d.tpl}
+    else if(d.ed){const n=prompt('عدّل اسم الأمنية');if(n){await call('editWish',{id:d.ed,name:n});draw()}}
+    else if(d.del){if(confirm('حذف هذه الأمنية؟')){await call('deleteWish',{id:d.del});draw()}}
+    else if(d.read){await call('markRead',{id:d.read});t.classList.remove('unread')}
+    else if(t.id==='out'){try{await call('logout')}catch(_){}setTok('');V='landing';draw()}
+  }catch(er){toast(er.message)}
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),b=e.target.querySelector('.btn');b&&(b.disabled=true);
+  try{
+    if(e.target.id==='f'){const r=await call(mode==='register'?'register':'login',f);setTok(r.token);await go('home')}
+    else if(e.target.id==='wf'){await call('addWish',{name:f.n});draw()}
+    else if(e.target.id==='mf'){await call('sendMessage',{content:f.c});toast('تم إرسال رسالتك السرية 💌');tab='sent';go('msgs')}
+    else if(e.target.id==='pf'){await call('changePassword',{oldPassword:f.o,newPassword:f.n});toast('تم تغيير كلمة المرور ✅');e.target.reset()}
+  }catch(er){toast(er.message)}finally{b&&(b.disabled=false)}
+});
+setInterval(()=>{if(tok&&!document.hidden&&(V==='home'||V==='msgs'))draw()},30000); // inbox sync
+draw();
+/* PWA: service worker + install prompt */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
+const inst=$('#inst'),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let dp=null;
+function hideInst(){inst.style.display='none';localStorage.setItem('instX','1')}
+function showInst(h){if(standalone||localStorage.getItem('instX'))return;inst.innerHTML=h+' <button class="back" style="color:#9E2335" id="ix" aria-label="إغلاق">✕</button>';inst.style.display='block';$('#ix').onclick=hideInst}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;showInst('<b>ثبّت تطبيق Secret Santa 🎅</b> <button class="btn sm" id="ib">تثبيت</button>');$('#ib').onclick=async()=>{dp.prompt();await dp.userChoice;dp=null;hideInst()}});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent))showInst('<b>ثبّت التطبيق:</b> اضغط زر المشاركة <b>⬆️</b> في Safari ثم <b>"إضافة إلى الشاشة الرئيسية"</b>');
+</script>
+</body>
+</html>
